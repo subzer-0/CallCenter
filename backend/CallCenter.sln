@@ -1,0 +1,42 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CallCenter.Domain", "src\CallCenter.Domain\CallCenter.Domain.csproj", "{A2F83B6B-3830-4CEF-B0B5-E7D79ABF1541}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CallCenter.Application", "src\CallCenter.Application\CallCenter.Application.csproj", "{97A9455B-D3F3-4E60-9A73-4737FBE6391B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CallCenter.Infrastructure", "src\CallCenter.Infrastructure\CallCenter.Infrastructure.csproj", "{DFE6B80E-0A90-48FC-B9D5-4DBA454E8E44}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CallCenter.Api", "src\CallCenter.Api\CallCenter.Api.csproj", "{427F79EF-B65D-4D77-9AC9-982545570EA6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CallCenter.UnitTests", "tests\CallCenter.UnitTests\CallCenter.UnitTests.csproj", "{770B71C3-82E5-49AC-B841-01299E4BEF02}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A2F83B6B-3830-4CEF-B0B5-E7D79ABF1541}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2F83B6B-3830-4CEF-B0B5-E7D79ABF1541}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2F83B6B-3830-4CEF-B0B5-E7D79ABF1541}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2F83B6B-3830-4CEF-B0B5-E7D79ABF1541}.Release|Any CPU.Build.0 = Release|Any CPU
+		{97A9455B-D3F3-4E60-9A73-4737FBE6391B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{97A9455B-D3F3-4E60-9A73-4737FBE6391B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{97A9455B-D3F3-4E60-9A73-4737FBE6391B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{97A9455B-D3F3-4E60-9A73-4737FBE6391B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DFE6B80E-0A90-48FC-B0B5-E7D79ABF1541}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DFE6B80E-0A90-48FC-B0B5-E7D79ABF1541}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DFE6B80E-0A90-48FC-B0B5-E7D79ABF1541}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DFE6B80E-0A90-48FC-B0B5-E7D79ABF1541}.Release|Any CPU.Build.0 = Release|Any CPU
+		{427F79EF-B65D-4D77-9AC9-982545570EA6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{427F79EF-B65D-4D77-9AC9-982545570EA6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{427F79EF-B65D-4D77-9AC9-982545570EA6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{427F79EF-B65D-4D77-9AC9-982545570EA6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{770B71C3-82E5-49AC-B841-01299E4BEF02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{770B71C3-82E5-49AC-B841-01299E4BEF02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{770B71C3-82E5-49AC-B841-01299E4BEF02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{770B71C3-82E5-49AC-B841-01299E4BEF02}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
