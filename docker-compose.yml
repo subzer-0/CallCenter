@@ -1,0 +1,43 @@
+# For local review only. Development mode applies migrations and adds the demo data on startup.
+name: call-center
+
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set it in .env}
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -b -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: backend
+    depends_on:
+      sql:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Server=sql;Database=CallCenterDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set it in .env}
+      Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:?Set it in .env}
+      Seed__AgentOnePassword: ${SEED_AGENT_ONE_PASSWORD:?Set it in .env}
+      Seed__AgentTwoPassword: ${SEED_AGENT_TWO_PASSWORD:?Set it in .env}
+      Seed__CustomerOnePassword: ${SEED_CUSTOMER_ONE_PASSWORD:?Set it in .env}
+      Seed__CustomerTwoPassword: ${SEED_CUSTOMER_TWO_PASSWORD:?Set it in .env}
+    ports:
+      - "127.0.0.1:5080:8080"
+
+  web:
+    build: frontend
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  sql-data:

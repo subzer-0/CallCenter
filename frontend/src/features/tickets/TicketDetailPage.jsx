@@ -1,0 +1,102 @@
+import { useParams } from 'react-router';
+import { useQuery } from '../../shared/api/useQuery';
+import { formatDateTime, humanize } from '../../shared/components/format';
+import { Empty, ErrorState, Loading } from '../../shared/components/States';
+import { useUser } from '../auth/AuthContext';
+import { InteractionPanel } from '../interactions/InteractionPanel';
+import { SlaBadge } from '../sla/SlaBadge';
+import { getHistory, getTicket } from './api';
+import { TicketActions } from './TicketActions';
+
+export function TicketDetailPage() {
+  const { id = '' } = useParams();
+  const user = useUser();
+  const ticket = useQuery(`ticket:${id}`, (signal) => getTicket(id, signal));
+
+  if (ticket.isLoading) return <Loading label="Loading ticket" />;
+  if (!ticket.data) return <ErrorState message={ticket.error ?? 'Ticket not found.'} onRetry={ticket.reload} />;
+
+  const data = ticket.data;
+  const canAddNotes = user.role === 'Agent' && data.assignedAgentId === user.id && data.status !== 'Closed';
+
+  return (
+    <>
+      <header className="page-header">
+        <div>
+          <p className="muted">{data.reference}</p>
+          <h1>{data.subject}</h1>
+        </div>
+        <span className={`badge status-${data.status}`}>{humanize(data.status)}</span>
+      </header>
+
+      <div className="detail">
+        <div className="stack">
+          <section className="card">
+            <h2>Description</h2>
+            <p className="prose">{data.description}</p>
+          </section>
+          {user.role !== 'Customer' && <InteractionPanel ticketId={data.id} canAdd={canAddNotes} />}
+        </div>
+
+        <aside className="stack">
+          {user.role !== 'Customer' && (
+            <TicketActions ticket={data} onChanged={ticket.setData} onConflict={ticket.reload} />
+          )}
+          <Facts ticket={data} />
+          <History ticket={data} />
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function Facts({ ticket }) {
+  return (
+    <section className="card">
+      <h2>Details</h2>
+      <dl className="facts">
+        <dt>SLA</dt>
+        <dd>
+          <SlaBadge ticket={ticket} />
+        </dd>
+        <dt>Priority</dt>
+        <dd>
+          <span className={`priority priority-${ticket.priority}`}>{ticket.priority}</span>
+        </dd>
+        <dt>Category</dt>
+        <dd>{humanize(ticket.category)}</dd>
+        <dt>Agent</dt>
+        <dd>{ticket.assignedAgentName ?? 'Unassigned'}</dd>
+        <dt>Customer</dt>
+        <dd>{ticket.customerName}</dd>
+        <dt>Phone</dt>
+        <dd>{ticket.customerPhone}</dd>
+        <dt>Reference</dt>
+        <dd>{ticket.customerReference ?? 'None'}</dd>
+        <dt>Created</dt>
+        <dd>{formatDateTime(ticket.createdAtUtc)}</dd>
+      </dl>
+    </section>
+  );
+}
+
+function History({ ticket }) {
+  // updatedAtUtc is in the key, so the history reloads after every change.
+  const history = useQuery(`history:${ticket.id}:${ticket.updatedAtUtc}`, (signal) => getHistory(ticket.id, signal));
+  return (
+    <section className="card">
+      <h2>Status history</h2>
+      {history.isLoading && <Loading />}
+      {history.error && <ErrorState message={history.error} onRetry={history.reload} />}
+      {history.data?.length === 0 && <Empty title="No changes yet" />}
+      <ol className="timeline">
+        {history.data?.map((item) => (
+          <li key={`${item.changedAtUtc}-${item.status}`}>
+            <strong>{humanize(item.status)}</strong>
+            <span className="muted">{formatDateTime(item.changedAtUtc)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

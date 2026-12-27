@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+
+# Node
+node_modules/
+dist/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+
+# OS, editors and local tooling
+.DS_Store
+.idea/
+.vscode/
+.github/modernize/
