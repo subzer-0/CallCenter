@@ -9,8 +9,21 @@ import { auditActions, searchAudit } from './api';
 export function AuditPage() {
   const [params, setParams] = useSearchParams();
   const action = params.get('action') ?? '';
+  const entityId = params.get('entityId') ?? '';
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
-  const audit = useQuery(`audit:${action}:${page}`, (signal) => searchAudit({ action, page }, signal));
+  const audit = useQuery(`audit:${action}:${entityId}:${page}`, (signal) =>
+    searchAudit({ action, entityId, page }, signal),
+  );
+
+  function update(name, value) {
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (value) next.set(name, value);
+      else next.delete(name);
+      if (name !== 'page') next.delete('page');
+      return next;
+    });
+  }
 
   return (
     <>
@@ -21,9 +34,19 @@ export function AuditPage() {
         <Field
           label="Action"
           value={action}
-          onChange={(value) => setParams(value ? { action: value } : {})}
+          onChange={(value) => update('action', value)}
           options={toOptions(auditActions, 'All')}
         />
+        {entityId && (
+          <>
+            <span>
+              Showing <Link to={`/tickets/${entityId}`}>one ticket</Link> only
+            </span>
+            <button type="button" className="button secondary" onClick={() => update('entityId', '')}>
+              Show all tickets
+            </button>
+          </>
+        )}
       </div>
       {audit.isLoading && <Loading label="Loading audit log" />}
       {audit.error && <ErrorState message={audit.error} onRetry={audit.reload} />}
@@ -65,10 +88,7 @@ export function AuditPage() {
               ))}
             </tbody>
           </table>
-          <Pagination
-            {...audit.data}
-            onChange={(next) => setParams({ ...(action && { action }), page: String(next) })}
-          />
+          <Pagination {...audit.data} onChange={(next) => update('page', String(next))} />
         </>
       )}
     </>

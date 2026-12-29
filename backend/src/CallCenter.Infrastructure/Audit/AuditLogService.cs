@@ -35,7 +35,7 @@ public sealed class AuditLogService(CallCenterDbContext dbContext) : IAuditLogSe
             query = query.Where(log => log.Action == filter.Action);
         }
 
-        var page = Math.Max(1, filter.Page);
+        var page = Math.Clamp(filter.Page, 1, 1_000_000);
         var pageSize = Math.Clamp(filter.PageSize, 1, 100);
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await query

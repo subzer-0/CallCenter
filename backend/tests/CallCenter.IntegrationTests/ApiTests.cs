@@ -39,6 +39,18 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("wrong", (await ReadAsync(response)).GetProperty("detail").GetString());
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("null")]
+    public async Task Login_WithoutABody_Returns400(string body)
+    {
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+
+        var response = await factory.CreateClient().PostAsync("/api/auth/login", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Fact]
     public async Task Register_CreatesACustomerOnce()
     {
@@ -141,6 +153,16 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("Local Admin", reassigned.GetProperty("performedByName").GetString());
         Assert.Equal("agent1@callcenter.local", reassigned.GetProperty("oldValue").GetString());
         Assert.EndsWith("Z", reassigned.GetProperty("timestampUtc").GetString());
+    }
+
+    [Fact]
+    public async Task AuditLog_WithAHugePageNumber_ReturnsAnEmptyPage()
+    {
+        var admin = await factory.SignInAsync("admin");
+
+        var page = await ReadAsync(await admin.GetAsync($"/api/audit-logs?page={int.MaxValue}&pageSize=50"));
+
+        Assert.Empty(page.GetProperty("items").EnumerateArray());
     }
 
     [Fact]

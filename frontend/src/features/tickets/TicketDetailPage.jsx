@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useQuery } from '../../shared/api/useQuery';
 import { formatDateTime, humanize } from '../../shared/components/format';
 import { Empty, ErrorState, Loading } from '../../shared/components/States';
@@ -17,7 +17,7 @@ export function TicketDetailPage() {
   if (!ticket.data) return <ErrorState message={ticket.error ?? 'Ticket not found.'} onRetry={ticket.reload} />;
 
   const data = ticket.data;
-  const canAddNotes = user.role === 'Agent' && data.assignedAgentId === user.id && data.status !== 'Closed';
+  const canAddNotes = (user.role === 'Admin' || data.assignedAgentId === user.id) && data.status !== 'Closed';
 
   return (
     <>
@@ -44,6 +44,7 @@ export function TicketDetailPage() {
           )}
           <Facts ticket={data} />
           <History ticket={data} />
+          {user.role === 'Admin' && <Link to={`/audit?entityId=${data.id}`}>View audit log</Link>}
         </aside>
       </div>
     </>

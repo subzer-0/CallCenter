@@ -163,7 +163,9 @@ function handle(method, path, query, body, token) {
   if (route === 'GET /audit-logs') {
     need(viewer, 'Admin');
     const action = query.get('action');
-    return [200, paged(audit.filter((a) => !action || a.action === action)
+    const entityId = query.get('entityId');
+    return [200, paged(audit
+      .filter((a) => (!action || a.action === action) && (!entityId || a.entityId === entityId))
       .sort((a, b) => b.timestampUtc.localeCompare(a.timestampUtc)), query)];
   }
   if (route === 'GET /sla/summary') {
@@ -260,8 +262,8 @@ function handle(method, path, query, body, token) {
       need(viewer, 'Agent', 'Admin');
       return [200, interactions.filter((i) => i.ticketId === id).reverse()];
     case 'POST interactions': {
-      need(viewer, 'Agent');
-      if (!isMine) throw new Problem(403, 'Only the assigned agent can add notes.');
+      need(viewer, 'Agent', 'Admin');
+      if (viewer.role === 'Agent' && !isMine) throw new Problem(403, 'Only the assigned agent can add notes.');
       if (ticket.status === 'Closed') throw new Problem(409, 'Closed tickets cannot be changed.');
       const item = { id: randomUUID(), ticketId: id, ...body, agentName: viewer.fullName, createdAtUtc: now() };
       interactions.push(item);

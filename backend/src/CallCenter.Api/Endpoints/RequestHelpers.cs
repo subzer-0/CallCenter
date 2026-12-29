@@ -22,7 +22,13 @@ internal static class RequestHelpers
     public static RouteHandlerBuilder Validates<TRequest>(this RouteHandlerBuilder builder) where TRequest : class =>
         builder.AddEndpointFilter(async (context, next) =>
         {
-            var request = context.Arguments.OfType<TRequest>().Single();
+            // Outside Development, filters still run when the body is empty or null, and the argument is then null.
+            var request = context.Arguments.OfType<TRequest>().SingleOrDefault();
+            if (request is null)
+            {
+                return Results.Problem("A request body is required.", statusCode: StatusCodes.Status400BadRequest);
+            }
+
             var results = new List<ValidationResult>();
             if (Validator.TryValidateObject(request, new ValidationContext(request), results, validateAllProperties: true))
             {
