@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Field } from '../../shared/components/Field';
+import { Icon } from '../../shared/components/Icon';
 import { useForm } from '../../shared/components/useForm';
 import { register } from './api';
 import { useAuth } from './AuthContext';
@@ -15,6 +16,10 @@ export function RegisterPage() {
 
   return (
     <main className="auth-page">
+      <p className="brand">
+        <Icon name="headset" />
+        Call Center
+      </p>
       <form className="card stack" onSubmit={form.handleSubmit} noValidate>
         <h1>Create a customer account</h1>
         {form.formError && (
@@ -23,7 +28,7 @@ export function RegisterPage() {
           </p>
         )}
         <Field label="Full name" autoComplete="name" {...form.field('fullName')} />
-        <Field label="Username" autoComplete="username" {...form.field('username')} />
+        <Field label="Username" autoComplete="username" autoCapitalize="none" spellCheck={false} {...form.field('username')} />
         <Field
           label="Password"
           type="password"

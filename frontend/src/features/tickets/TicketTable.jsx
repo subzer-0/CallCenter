@@ -1,11 +1,12 @@
 import { Link } from 'react-router';
 import { humanize } from '../../shared/components/format';
 import { SlaBadge } from '../sla/SlaBadge';
+import { PriorityTag } from './PriorityTag';
 
-/** On small screens CSS turns each row into a card, using the data-label values. */
+/** On small screens CSS turns each row into a card, using the data-label values, and the whole card opens the ticket. */
 export function TicketTable({ tickets }) {
   return (
-    <table className="table">
+    <table className="table ticket-table">
       <thead>
         <tr>
           <th>Ticket</th>
@@ -29,7 +30,7 @@ export function TicketTable({ tickets }) {
               <span className={`badge status-${ticket.status}`}>{humanize(ticket.status)}</span>
             </td>
             <td data-label="Priority">
-              <span className={`priority priority-${ticket.priority}`}>{ticket.priority}</span>
+              <PriorityTag priority={ticket.priority} />
             </td>
             <td data-label="Customer">{ticket.customerName}</td>
             <td data-label="Agent">{ticket.assignedAgentName ?? <span className="muted">Unassigned</span>}</td>

@@ -6,6 +6,7 @@ import { useUser } from '../auth/AuthContext';
 import { InteractionPanel } from '../interactions/InteractionPanel';
 import { SlaBadge } from '../sla/SlaBadge';
 import { getHistory, getTicket } from './api';
+import { PriorityTag } from './PriorityTag';
 import { TicketActions } from './TicketActions';
 
 export function TicketDetailPage() {
@@ -30,14 +31,12 @@ export function TicketDetailPage() {
       </header>
 
       <div className="detail">
-        <div className="stack">
-          <section className="card">
-            <h2>Description</h2>
-            <p className="prose">{data.description}</p>
-          </section>
-          {user.role !== 'Customer' && <InteractionPanel ticketId={data.id} canAdd={canAddNotes} />}
-        </div>
+        <section className="card">
+          <h2>Description</h2>
+          <p className="prose">{data.description}</p>
+        </section>
 
+        {/* Before the call log, so that on a phone the actions are not below a long list of notes. */}
         <aside className="stack">
           {user.role !== 'Customer' && (
             <TicketActions ticket={data} onChanged={ticket.setData} onConflict={ticket.reload} />
@@ -46,6 +45,8 @@ export function TicketDetailPage() {
           <History ticket={data} />
           {user.role === 'Admin' && <Link to={`/audit?entityId=${data.id}`}>View audit log</Link>}
         </aside>
+
+        {user.role !== 'Customer' && <InteractionPanel ticketId={data.id} canAdd={canAddNotes} />}
       </div>
     </>
   );
@@ -62,7 +63,7 @@ function Facts({ ticket }) {
         </dd>
         <dt>Priority</dt>
         <dd>
-          <span className={`priority priority-${ticket.priority}`}>{ticket.priority}</span>
+          <PriorityTag priority={ticket.priority} />
         </dd>
         <dt>Category</dt>
         <dd>{humanize(ticket.category)}</dd>
