@@ -1,7 +1,7 @@
-/** "InProgress" becomes "In progress". */
+/** "InProgress" becomes "In progress", and "SlaBreached" becomes "SLA breached". */
 export function humanize(value) {
   const words = value.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/^Sla\b/, 'SLA');
 }
 
 /** The API sends UTC. This shows it in the viewer's own time zone. */

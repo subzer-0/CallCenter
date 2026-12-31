@@ -70,14 +70,18 @@ export function AuditPage() {
                     <strong>{humanize(entry.action)}</strong>
                   </td>
                   <td data-label="Change">
-                    {entry.oldValue ?? 'None'} → {entry.newValue ?? 'None'}
+                    <span>
+                      {entry.oldValue ?? 'None'} → {entry.newValue ?? 'None'}
+                    </span>
                   </td>
                   <td data-label="By">
-                    {entry.performedByName ?? 'System'}
-                    {entry.performedByName && <span className="muted"> ({entry.performedByRole})</span>}
+                    <span>
+                      {entry.performedByName ?? 'System'}
+                      {entry.performedByName && <span className="muted"> ({entry.performedByRole})</span>}
+                    </span>
                   </td>
-                  <td data-label="Time">{formatDateTime(entry.timestampUtc)}</td>
-                  <td data-label="Record">
+                  <td data-label="Time" className="nowrap">{formatDateTime(entry.timestampUtc)}</td>
+                  <td data-label="Record" className="nowrap">
                     {entry.entityType === 'Ticket' ? (
                       <Link to={`/tickets/${entry.entityId}`}>Open ticket</Link>
                     ) : (

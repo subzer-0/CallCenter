@@ -4,6 +4,7 @@ using System.Text.Json;
 using CallCenter.Domain.Tickets;
 using CallCenter.Infrastructure.Persistence;
 using CallCenter.Infrastructure.Sla;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -235,6 +236,23 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await firstDb.SaveChangesAsync();
 
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => secondDb.SaveChangesAsync());
+    }
+
+    [SqlServerFact]
+    public async Task AuditLog_RejectsDirectSqlChanges()
+    {
+        var entityId = (await CreateTicketAsync(await factory.SignInAsync("customer1"))).ToString();
+
+        // Raw SQL goes around the DbContext check, so only the database trigger can stop it.
+        var update = await Assert.ThrowsAsync<SqlException>(() => factory.WithDatabaseAsync(db =>
+            db.Database.ExecuteSqlAsync($"UPDATE AuditLogs SET NewValue = 'Changed' WHERE EntityId = {entityId}")));
+        var delete = await Assert.ThrowsAsync<SqlException>(() => factory.WithDatabaseAsync(db =>
+            db.Database.ExecuteSqlAsync($"DELETE FROM AuditLogs WHERE EntityId = {entityId}")));
+
+        Assert.Equal(51000, update.Number);
+        Assert.Equal(51000, delete.Number);
+        var entry = await factory.WithDatabaseAsync(db => db.AuditLogs.SingleAsync(log => log.EntityId == entityId));
+        Assert.Equal("Open", entry.NewValue);
     }
 
     private static async Task<Guid> CreateTicketAsync(HttpClient customer)

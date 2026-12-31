@@ -35,9 +35,9 @@ export function InteractionPanel({ ticketId, canAdd }) {
 
 function validate(values) {
   const errors = {};
-  const minutes = Number(values.durationMinutes);
+  const minutes = values.durationMinutes.trim();
   if (!values.notes.trim() || values.notes.length > 4000) errors.notes = 'Write 1 to 4,000 characters.';
-  if (values.durationMinutes && (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440))
+  if (minutes && (!/^\d+$/.test(minutes) || Number(minutes) > 1440))
     errors.durationMinutes = 'Enter whole minutes, from 0 to 1440.';
   if (values.outcome.length > 200) errors.outcome = 'Use 200 characters or fewer.';
   return errors;
@@ -63,7 +63,8 @@ function InteractionForm({ ticketId, onAdded }) {
       )}
       <div className="grid-2">
         <Field label="Type" options={toOptions(interactionTypes)} {...form.field('type')} />
-        <Field label="Minutes (optional)" type="number" {...form.field('durationMinutes')} />
+        {/* Not type="number": browsers report a mistyped number as empty, so it would be lost without an error. */}
+        <Field label="Minutes (optional)" inputMode="numeric" {...form.field('durationMinutes')} />
       </div>
       <Field label="Notes" type="textarea" {...form.field('notes')} />
       <Field label="Outcome (optional)" {...form.field('outcome')} />

@@ -8,6 +8,6 @@ export const addInteraction = (ticketId, values) =>
   api.post(`/tickets/${ticketId}/interactions`, {
     type: values.type,
     notes: values.notes,
-    durationMinutes: values.durationMinutes ? Number(values.durationMinutes) : null,
+    durationMinutes: values.durationMinutes.trim() ? Number(values.durationMinutes) : null,
     outcome: values.outcome.trim() || null,
   });

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '../../shared/api/useQuery';
 import { Field } from '../../shared/components/Field';
 import { toOptions } from '../../shared/components/format';
+import { Icon } from '../../shared/components/Icon';
 import { Pagination } from '../../shared/components/Pagination';
 import { Empty, ErrorState, Loading } from '../../shared/components/States';
 import { useUser } from '../auth/AuthContext';
@@ -20,7 +22,9 @@ export function TicketListPage({ title, fixed = {} }) {
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
   const filter = { ...chosen, ...fixed, page, pageSize: 10 };
   const tickets = useQuery(JSON.stringify(filter), (signal) => searchTickets(filter, signal));
-  const hasFilters = filterNames.some((name) => chosen[name]);
+  const filterCount = filterNames.filter((name) => chosen[name]).length;
+  const hasFilters = filterCount > 0;
+  const [showFilters, setShowFilters] = useState(false);
 
   function update(name, value) {
     setParams((previous) => {
@@ -52,7 +56,19 @@ export function TicketListPage({ title, fixed = {} }) {
         )}
       </header>
 
-      <div className="filters">
+      {/* Shown on phones only, where the filters would push the tickets off the screen. */}
+      <button
+        type="button"
+        className="button secondary filters-toggle"
+        aria-expanded={showFilters}
+        aria-controls="ticket-filters"
+        onClick={() => setShowFilters(!showFilters)}
+      >
+        <Icon name="filter" />
+        {showFilters ? 'Hide filters' : 'Filters'}
+        {hasFilters && ` (${filterCount} on)`}
+      </button>
+      <div id="ticket-filters" className={showFilters ? 'filters' : 'filters collapsed'}>
         {select('status', 'Status', statuses)}
         {select('priority', 'Priority', priorities)}
         {select('category', 'Category', categories)}
@@ -71,7 +87,17 @@ export function TicketListPage({ title, fixed = {} }) {
       {tickets.error && <ErrorState message={tickets.error} onRetry={tickets.reload} />}
       {tickets.data && tickets.data.items.length === 0 && (
         <Empty title="No tickets here">
-          {hasFilters || page > 1 ? 'Clear the filters to see more.' : 'New tickets will show up in this list.'}
+          {page > 1 ? (
+            <button type="button" className="button secondary" onClick={() => update('page', '')}>
+              Back to first page
+            </button>
+          ) : hasFilters ? (
+            <button type="button" className="button secondary" onClick={() => setParams({})}>
+              Clear filters to see more
+            </button>
+          ) : (
+            'New tickets will show up in this list.'
+          )}
         </Empty>
       )}
       {tickets.data && tickets.data.items.length > 0 && (

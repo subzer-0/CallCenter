@@ -93,7 +93,7 @@ dotnet test backend/CallCenter.sln
 cd frontend && npm test
 ```
 
-Without SQL Server, the API tests use an in-memory store and skip the four that need the real database: health, simultaneous claims, stale saves and migration rollback. To run them all, set `TEST_SQL_CONNECTION` to a connection string without a database name. The tests create temporary databases and delete them afterwards. CI runs everything against SQL Server.
+Without SQL Server, the API tests use an in-memory store and skip the five that need the real database: health, simultaneous claims, stale saves, the audit log trigger and migration rollback. To run them all, set `TEST_SQL_CONNECTION` to a connection string without a database name. The tests create temporary databases and delete them afterwards. CI runs everything against SQL Server.
 
 ## API
 
@@ -117,12 +117,13 @@ Swagger has the full list. The main routes, all under `/api`:
 
 - **Layers.** Domain, Application, Infrastructure and Api are separate projects in one deployable service. Endpoints only translate HTTP; the rules live in `TicketService` and `TicketWorkflow`.
 - **Access checks are on the server.** Every ticket query starts from what the caller may see, so another customer's ticket returns 404. The UI hides actions only for convenience.
-- **Audit entries are saved together with the change they describe,** so neither can exist without the other. The API has no route to change them, and the DbContext refuses updates and deletes. They hold statuses, priorities and staff usernames, never passwords, tokens, phone numbers or note text.
+- **Audit entries are saved together with the change they describe,** so neither can exist without the other. The API has no route to change them, the DbContext refuses updates and deletes, and a SQL Server trigger rejects them even when someone runs SQL directly. A database administrator could still disable the trigger or truncate the table, so production also needs a restricted account. They hold statuses, priorities and staff usernames, never passwords, tokens, phone numbers or note text.
 - **Simultaneous edits** are caught with a SQL Server `rowversion`. When two agents claim one ticket, the second gets 409.
 - **Workflow:** Open → In Progress → Escalated or Resolved → Closed. Escalated can return to In Progress. Only an admin can reopen a closed ticket.
 
 ## Assumptions
 
+- Customers choose the initial priority, because the brief lists it as an intake field. Agents can raise it, but only an admin can lower it. In production, staff would confirm it before the SLA target applies.
 - The SLA measures time to resolution. It starts when the ticket is created and restarts when it is reopened.
 - A resolved or closed ticket cannot be assigned or reprioritised. A closed one cannot get new notes.
 - Customers see status history but not the internal call log.
