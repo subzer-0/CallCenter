@@ -68,7 +68,12 @@ namespace CallCenter.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EntityType", "EntityId", "TimestampUtc");
 
-                    b.ToTable("AuditLogs");
+                    b.ToTable("AuditLogs", t =>
+                        {
+                            t.HasTrigger("TR_AuditLogs_AppendOnly");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("CallCenter.Domain.Tickets.Ticket", b =>

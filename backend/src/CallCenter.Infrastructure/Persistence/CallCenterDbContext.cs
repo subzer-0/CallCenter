@@ -89,6 +89,8 @@ public sealed class CallCenterDbContext(DbContextOptions<CallCenterDbContext> op
 
         modelBuilder.Entity<AuditLog>(entity =>
         {
+            // The migration creates this trigger. EF must know about it to generate SQL that works alongside it.
+            entity.ToTable(table => table.HasTrigger("TR_AuditLogs_AppendOnly"));
             entity.HasKey(audit => audit.Id);
             entity.HasIndex(audit => new { audit.EntityType, audit.EntityId, audit.TimestampUtc });
             entity.HasIndex(audit => audit.TimestampUtc);
