@@ -25,14 +25,18 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+// Scopes carry the request ID, so every line written during a request can be found by it.
 if (!builder.Environment.IsDevelopment())
 {
-    // Scopes carry the request ID, so every line written during a request can be found by it.
     builder.Logging.ClearProviders().AddJsonConsole(options => options.IncludeScopes = true);
 }
 else
 {
-    builder.Logging.AddSimpleConsole(options => options.SingleLine = true);
+    builder.Logging.AddSimpleConsole(options =>
+    {
+        options.SingleLine = true;
+        options.IncludeScopes = true;
+    });
 }
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -49,6 +53,7 @@ if (Encoding.UTF8.GetByteCount(jwtSettings.SigningKey) < 32)
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<LoginLimitOptions>(builder.Configuration.GetSection("LoginLimit"));
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LoginRateLimiter>();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {

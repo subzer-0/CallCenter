@@ -12,14 +12,14 @@ public static class AuthEndpoints
 
         group.MapPost("/register", RegisterAsync)
             .Validates<RegisterRequest>()
-            .LimitsAttempts<RegisterRequest>(request => request.Username)
+            .LimitsAttempts<RegisterRequest>("register", request => request.Username, countsSuccesses: true)
             .WithName("RegisterCustomer")
             .Produces<AuthResult>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/login", LoginAsync)
             .Validates<LoginRequest>()
-            .LimitsAttempts<LoginRequest>(request => request.Username)
+            .LimitsAttempts<LoginRequest>("login", request => request.Username, countsSuccesses: false)
             .WithName("Login")
             .Produces<AuthResult>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
@@ -29,19 +29,27 @@ public static class AuthEndpoints
 
     private static RouteHandlerBuilder LimitsAttempts<TRequest>(
         this RouteHandlerBuilder builder,
-        Func<TRequest, string> getUserName) where TRequest : class =>
+        string action,
+        Func<TRequest, string> getUserName,
+        bool countsSuccesses) where TRequest : class =>
         builder.AddEndpointFilter(async (context, next) =>
         {
             var http = context.HttpContext;
             var address = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-            var wait = http.RequestServices.GetRequiredService<LoginRateLimiter>()
-                .Check(address, getUserName(context.Arguments.OfType<TRequest>().Single()));
-            if (wait is null)
+            var attempt = http.RequestServices.GetRequiredService<LoginRateLimiter>()
+                .Start(action, address, getUserName(context.Arguments.OfType<TRequest>().Single()));
+            if (attempt.Wait is not { } wait)
             {
-                return await next(context);
+                var result = await next(context);
+                if (!countsSuccesses && result is IStatusCodeHttpResult { StatusCode: StatusCodes.Status200OK })
+                {
+                    attempt.Forgive?.Invoke();
+                }
+
+                return result;
             }
 
-            var seconds = Math.Max(1, (int)Math.Ceiling(wait.Value.TotalSeconds));
+            var seconds = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
             http.RequestServices.GetRequiredService<ILogger<LoginRateLimiter>>()
                 .LogWarning("Too many sign-in attempts from {ClientAddress}", address);
             http.Response.Headers.RetryAfter = seconds.ToString();
@@ -86,7 +94,10 @@ public static class AuthEndpoints
         [property: Required, StringLength(160, MinimumLength = 2)] string FullName,
         [property: Required, StringLength(200, MinimumLength = 12)] string Password);
 
+    // SQL Server treats some look-alike letters, such as full-width ones, as equal. Each spelling would get its own
+    // attempt limit, so sign-in accepts only the characters that a username can have.
     public sealed record LoginRequest(
-        [property: Required, StringLength(100)] string Username,
+        [property: Required, StringLength(100), RegularExpression(@"^\s*[a-zA-Z0-9._@-]+\s*$",
+            ErrorMessage = "Use only letters, numbers, dots, dashes, underscores or @.")] string Username,
         [property: Required, StringLength(200)] string Password);
 }

@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using CallCenter.Api.Security;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace CallCenter.IntegrationTests;
@@ -42,6 +44,63 @@ public sealed class SignInProtectionTests(ApiFactory factory) : IClassFixture<Ap
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, (await LoginAsync(client, "another", "wrong")).StatusCode);
+    }
+
+    [Fact]
+    public async Task RetryingABlockedAccount_DoesNotBlockTheAddress()
+    {
+        using var client = WithLimits(perAccount: 2, perAddress: 4).CreateClient();
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            await LoginAsync(client, Admin, "wrong");
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await LoginAsync(client, Admin, "wrong")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await LoginAsync(client, "agent1@callcenter.local", ApiFactory.Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task SuccessfulSignIns_AreNotCounted()
+    {
+        using var client = WithLimits(perAccount: 2, perAddress: 2).CreateClient();
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, Admin, ApiFactory.Password)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task SuccessfulSignIn_DoesNotClearEarlierFailures()
+    {
+        using var client = WithLimits(perAccount: 2, perAddress: 100).CreateClient();
+        await LoginAsync(client, Admin, "wrong");
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, Admin, ApiFactory.Password)).StatusCode);
+        await LoginAsync(client, Admin, "wrong");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await LoginAsync(client, Admin, "wrong")).StatusCode);
+    }
+
+    [Fact]
+    public async Task LookAlikeUsernames_AreRefused_ButSpacesAroundAreNot()
+    {
+        using var client = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await LoginAsync(client, "\uFF41dmin@callcenter.local", ApiFactory.Password)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, $" {Admin} ", ApiFactory.Password)).StatusCode);
+    }
+
+    [Fact]
+    public void Wait_IsTheTimeLeft_AndThenTheLimitEnds()
+    {
+        var clock = new Clock();
+        var limiter = new LoginRateLimiter(Options.Create(new LoginLimitOptions { AttemptsPerAccount = 1 }), clock);
+        Assert.Null(limiter.Start("login", "address", "someone").Wait);
+        clock.Seconds = 50;
+        Assert.Equal(TimeSpan.FromSeconds(10), limiter.Start("login", "address", "someone").Wait);
+        clock.Seconds = 60;
+        Assert.Null(limiter.Start("login", "address", "someone").Wait);
     }
 
     [Fact]
@@ -83,6 +142,13 @@ public sealed class SignInProtectionTests(ApiFactory factory) : IClassFixture<Ap
 
     private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string username, string password) =>
         client.PostAsJsonAsync("/api/auth/login", new { username, password });
+
+    private sealed class Clock : TimeProvider
+    {
+        public long Seconds { get; set; }
+        public override long TimestampFrequency => 1;
+        public override long GetTimestamp() => Seconds;
+    }
 
     private sealed class LogCollector : ILoggerProvider, ILogger
     {
