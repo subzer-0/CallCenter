@@ -59,7 +59,7 @@ public sealed class AuthService(
             candidate => candidate.UserName == normalizedUserName,
             cancellationToken);
 
-        if (user is null || passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password)
+        if (user is null || user.DeactivatedAtUtc is not null || passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password)
             == PasswordVerificationResult.Failed)
         {
             return null;

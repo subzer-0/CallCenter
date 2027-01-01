@@ -16,6 +16,7 @@ const links = {
   Admin: [
     { to: '/tickets', label: 'All tickets', icon: 'tickets' },
     { to: '/sla', label: 'SLA overview', icon: 'clock' },
+    { to: '/team', label: 'Team', icon: 'team' },
     { to: '/audit', label: 'Audit log', icon: 'log' },
   ],
 };

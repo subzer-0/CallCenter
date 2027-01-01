@@ -84,7 +84,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public Task<HttpClient> SignInAsync(string account) => SignInAsync($"{account}@callcenter.local", Password);
 
-    private async Task<HttpClient> SignInAsync(string username, string password)
+    public async Task<HttpClient> SignInAsync(string username, string password)
     {
         var client = CreateClient();
         var response = await client.PostAsJsonAsync("/api/auth/login", new { username, password });

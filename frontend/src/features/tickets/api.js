@@ -7,7 +7,6 @@ export const categories = ['Billing', 'Technical', 'GeneralInquiry'];
 export const searchTickets = (filter, signal) => api.get(`/tickets${toQueryString({ ...filter })}`, signal);
 export const getTicket = (id, signal) => api.get(`/tickets/${id}`, signal);
 export const getHistory = (id, signal) => api.get(`/tickets/${id}/history`, signal);
-export const getAgents = (signal) => api.get('/agents', signal);
 
 export const createTicket = (values) =>
   api.post('/tickets', { ...values, customerReference: values.customerReference.trim() || null });

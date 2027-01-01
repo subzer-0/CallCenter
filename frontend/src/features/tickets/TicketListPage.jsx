@@ -7,7 +7,8 @@ import { Icon } from '../../shared/components/Icon';
 import { Pagination } from '../../shared/components/Pagination';
 import { Empty, ErrorState, ListLoading } from '../../shared/components/States';
 import { useUser } from '../auth/AuthContext';
-import { categories, getAgents, priorities, searchTickets, statuses } from './api';
+import { getAgents } from '../team/api';
+import { categories, priorities, searchTickets, statuses } from './api';
 import { TicketTable } from './TicketTable';
 
 const filterNames = ['status', 'priority', 'category', 'sla', 'assignedAgentId'];
@@ -132,7 +133,7 @@ export function TicketListPage({ title, subtitle, fixed = {} }) {
 
 function AgentFilter({ value, onChange }) {
   const agents = useQuery('agents', getAgents);
-  const options = (agents.data ?? []).map((agent) => ({ value: agent.id, label: agent.fullName }));
+  const options = (agents.data ?? []).map((agent) => ({ value: agent.id, label: agent.isActive ? agent.fullName : `${agent.fullName} (deactivated)` }));
   return (
     <Field
       label="Agent"

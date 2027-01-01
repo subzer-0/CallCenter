@@ -8,6 +8,7 @@ using CallCenter.Api.Security;
 using CallCenter.Application.Audit;
 using CallCenter.Application.Auth;
 using CallCenter.Application.Sla;
+using CallCenter.Application.Staff;
 using CallCenter.Application.Tickets;
 using CallCenter.Domain.Users;
 using CallCenter.Infrastructure.Audit;
@@ -15,6 +16,7 @@ using CallCenter.Infrastructure.Identity;
 using CallCenter.Infrastructure.Persistence;
 using CallCenter.Infrastructure.Persistence.Seed;
 using CallCenter.Infrastructure.Sla;
+using CallCenter.Infrastructure.Staff;
 using CallCenter.Infrastructure.Tickets;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -46,6 +48,7 @@ builder.Services.AddDbContext<CallCenterDbContext>(options => options.UseSqlServ
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserTokenIssuer, JwtTokenIssuer>();
 builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddScoped<IStaffService, StaffService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
 builder.Services.AddHostedService<SlaMonitorService>();
@@ -66,6 +69,19 @@ builder.Services
             ClockSkew = TimeSpan.FromSeconds(30),
             NameClaimType = ClaimTypes.Name,
             RoleClaimType = ClaimTypes.Role
+        };
+        options.Events = new JwtBearerEvents
+        {
+            // A token stays valid until it expires, so each request checks that its account is still active.
+            OnTokenValidated = async context =>
+            {
+                var staff = context.HttpContext.RequestServices.GetRequiredService<IStaffService>();
+                if (!Guid.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+                    || !await staff.CanUseAccountAsync(userId, context.HttpContext.RequestAborted))
+                {
+                    context.Fail("This account is not active.");
+                }
+            }
         };
     });
 builder.Services.AddAuthorization();
@@ -129,6 +145,7 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapAuthEndpoints();
 app.MapTicketEndpoints();
+app.MapStaffEndpoints();
 app.MapAuditEndpoints();
 
 app.Run();

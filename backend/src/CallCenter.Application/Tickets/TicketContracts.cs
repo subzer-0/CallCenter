@@ -57,8 +57,6 @@ public sealed record TicketStatusHistoryResult(TicketStatus Status, DateTime Cha
 
 public sealed record SlaSummary(int Active, int Approaching, int Overdue, int Unassigned);
 
-public sealed record AgentResult(Guid Id, string FullName);
-
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount);
 
 public interface ITicketService
@@ -68,7 +66,6 @@ public interface ITicketService
     Task<IReadOnlyList<TicketStatusHistoryResult>> GetHistoryAsync(ActorContext actor, Guid ticketId, CancellationToken cancellationToken);
     Task<IReadOnlyList<TicketInteractionResult>> GetInteractionsAsync(ActorContext actor, Guid ticketId, CancellationToken cancellationToken);
     Task<SlaSummary> GetSlaSummaryAsync(ActorContext actor, CancellationToken cancellationToken);
-    Task<IReadOnlyList<AgentResult>> ListAgentsAsync(ActorContext actor, CancellationToken cancellationToken);
     Task<TicketResult> CreateAsync(ActorContext actor, CreateTicketCommand command, CancellationToken cancellationToken);
     Task<TicketResult> ClaimAsync(ActorContext actor, Guid ticketId, CancellationToken cancellationToken);
     Task<TicketResult> AssignAsync(ActorContext actor, Guid ticketId, Guid agentId, CancellationToken cancellationToken);

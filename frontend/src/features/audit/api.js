@@ -6,11 +6,15 @@ export const auditActions = [
   'Reopened',
   'Assigned',
   'Reassigned',
+  'Unassigned',
   'PriorityEscalated',
   'PriorityLowered',
   'InteractionAdded',
   'SlaApproaching',
   'SlaBreached',
+  'AgentCreated',
+  'AgentDeactivated',
+  'AgentReactivated',
 ];
 
 export const searchAudit = (filter, signal) =>

@@ -4,7 +4,8 @@ import { useQuery } from '../../shared/api/useQuery';
 import { Field } from '../../shared/components/Field';
 import { humanize, toOptions } from '../../shared/components/format';
 import { useUser } from '../auth/AuthContext';
-import { assignTicket, changePriority, changeStatus, claimTicket, getAgents, priorities, reopenTicket } from './api';
+import { describeWorkload, getAgents } from '../team/api';
+import { assignTicket, changePriority, changeStatus, claimTicket, priorities, reopenTicket } from './api';
 
 /** Hides actions the user cannot take. The API checks every one of them again. */
 export function TicketActions({ ticket, onChanged, onConflict }) {
@@ -91,12 +92,18 @@ export function TicketActions({ ticket, onChanged, onConflict }) {
 
 function AssignField({ ticket, onAssign }) {
   const agents = useQuery('agents', getAgents);
-  const options = (agents.data ?? []).map((agent) => ({ value: agent.id, label: agent.fullName }));
+  const options = (agents.data ?? [])
+    .filter((agent) => agent.isActive || agent.id === ticket.assignedAgentId)
+    .map((agent) => ({ value: agent.id, label: `${agent.fullName} (${describeWorkload(agent)})` }));
   return (
     <Field
       label="Assigned agent"
       value={ticket.assignedAgentId ?? ''}
-      onChange={(agentId) => agentId && onAssign(agentId)}
+      onChange={async (agentId) => {
+        if (!agentId) return;
+        await onAssign(agentId);
+        agents.reload(); // The counts beside the names have changed.
+      }}
       error={agents.error && 'Agents could not be loaded.'}
       options={ticket.assignedAgentId ? options : [{ value: '', label: 'Choose an agent…' }, ...options]}
     />

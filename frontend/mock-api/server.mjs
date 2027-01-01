@@ -99,6 +99,20 @@ function slaState(ticket) {
   return remaining <= (targets[ticket.priority] * minute) / 4 ? 'Approaching' : 'OnTrack';
 }
 
+function presentAgent(agent) {
+  const held = tickets.filter((t) => t.assignedAgentId === agent.id && isActive(t));
+  const count = (state) => held.filter((t) => slaState(t) === state).length;
+  return {
+    id: agent.id, fullName: agent.fullName, username: agent.username, isActive: !agent.deactivated,
+    activeTickets: held.length, overdue: count('Overdue'), approaching: count('Approaching'),
+  };
+}
+
+function recordAgent(agent, action, oldValue, newValue, actor) {
+  record(agent, action, oldValue, newValue, actor);
+  audit[audit.length - 1].entityType = 'User';
+}
+
 const nameOf = (id) => users.find((u) => u.id === id)?.fullName ?? null;
 
 function present(ticket, viewer) {
@@ -141,7 +155,7 @@ function handle(method, path, query, body, token) {
   if (route === 'POST /auth/login') {
     const name = String(body.username ?? '').toLowerCase();
     const account = users.find((u) => u.username === name && u.password === body.password);
-    if (!account) throw new Problem(401, 'The username or password is wrong.');
+    if (!account || account.deactivated) throw new Problem(401, 'The username or password is wrong.');
     return [200, newSession(account)];
   }
   if (route === 'POST /auth/register') {
@@ -153,12 +167,38 @@ function handle(method, path, query, body, token) {
   }
 
   const viewer = sessions.get(token);
-  if (!viewer) throw new Problem(401, 'Sign in to continue.');
+  if (!viewer || viewer.deactivated) throw new Problem(401, 'Sign in to continue.');
   checkSla();
 
   if (route === 'GET /agents') {
     need(viewer, 'Admin');
-    return [200, users.filter((u) => u.role === 'Agent').map(({ id, fullName }) => ({ id, fullName }))];
+    return [200, users.filter((u) => u.role === 'Agent').map(presentAgent)];
+  }
+  if (route === 'POST /agents') {
+    need(viewer, 'Admin');
+    const username = String(body.username).toLowerCase();
+    if (users.some((u) => u.username === username)) throw new Problem(409, 'That username is already taken.');
+    const agent = { ...user(username, body.fullName, 'Agent'), password: body.password };
+    users.push(agent);
+    recordAgent(agent, 'AgentCreated', null, agent.username, viewer);
+    return [201, presentAgent(agent)];
+  }
+  const change = route.match(/^POST \/agents\/([^/]+)\/(deactivate|reactivate)$/);
+  if (change) {
+    need(viewer, 'Admin');
+    const agent = users.find((u) => u.id === change[1] && u.role === 'Agent');
+    if (!agent) throw new Problem(404, 'Agent was not found.');
+    const leaving = change[2] === 'deactivate';
+    if (leaving === Boolean(agent.deactivated)) throw new Problem(409, 'The agent is already in that state.');
+    agent.deactivated = leaving;
+    const [before, after] = leaving ? ['active', 'deactivated'] : ['deactivated', 'active'];
+    recordAgent(agent, leaving ? 'AgentDeactivated' : 'AgentReactivated', `${agent.username}: ${before}`, `${agent.username}: ${after}`, viewer);
+    for (const held of leaving ? tickets.filter((t) => t.assignedAgentId === agent.id && isActive(t)) : []) {
+      held.assignedAgentId = null;
+      held.updatedAtUtc = now();
+      record(held, 'Unassigned', agent.username, null, viewer);
+    }
+    return [200, presentAgent(agent)];
   }
   if (route === 'GET /audit-logs') {
     need(viewer, 'Admin');
@@ -221,7 +261,7 @@ function handle(method, path, query, body, token) {
       return done();
     case 'PUT assignee': {
       need(viewer, 'Admin');
-      const agent = users.find((u) => u.id === body.agentId && u.role === 'Agent');
+      const agent = users.find((u) => u.id === body.agentId && u.role === 'Agent' && !u.deactivated);
       if (!agent) throw new Problem(400, 'Invalid', { AgentId: ['Choose an active agent.'] });
       if (!isActive(ticket)) throw new Problem(409, 'Finished tickets cannot be assigned.');
       if (ticket.assignedAgentId === agent.id) throw new Problem(409, 'This agent already has the ticket.');

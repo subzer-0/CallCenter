@@ -138,18 +138,6 @@ public sealed class TicketService(
             await active.CountAsync(ticket => ticket.AssignedAgentId == null, cancellationToken));
     }
 
-    public async Task<IReadOnlyList<AgentResult>> ListAgentsAsync(
-        ActorContext actor,
-        CancellationToken cancellationToken)
-    {
-        EnsureRole(actor, UserRole.Admin);
-        return await dbContext.Users
-            .Where(user => user.Role == UserRole.Agent)
-            .OrderBy(user => user.DisplayName)
-            .Select(user => new AgentResult(user.Id, user.DisplayName))
-            .ToListAsync(cancellationToken);
-    }
-
     public async Task<TicketResult> CreateAsync(
         ActorContext actor,
         CreateTicketCommand command,
@@ -211,9 +199,9 @@ public sealed class TicketService(
         var ticket = await LoadTicketAsync(ticketId, cancellationToken);
         EnsureActive(ticket, "assigned");
         var agent = await dbContext.Users.SingleOrDefaultAsync(
-            user => user.Id == agentId && user.Role == UserRole.Agent,
+            user => user.Id == agentId && user.Role == UserRole.Agent && user.DeactivatedAtUtc == null,
             cancellationToken)
-            ?? throw new TicketOperationException(TicketErrorKind.BadRequest, "The selected assignee is not an agent.");
+            ?? throw new TicketOperationException(TicketErrorKind.BadRequest, "The selected assignee is not an active agent.");
 
         return ticket.AssignedAgentId == agent.Id
             ? ToResult(ticket, actor)

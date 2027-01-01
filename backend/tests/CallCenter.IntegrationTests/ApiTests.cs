@@ -157,6 +157,99 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Agents_CanBeAddedOnlyByAnAdmin_WithValidUniqueDetails()
+    {
+        var admin = await factory.SignInAsync("admin");
+        var account = new { username = NewUserName(), fullName = "New Agent", password = ApiFactory.Password };
+
+        await AssertStatusAsync(HttpStatusCode.Forbidden,
+            (await factory.SignInAsync("agent1")).PostAsJsonAsync("/api/agents", account));
+        await AssertStatusAsync(HttpStatusCode.BadRequest,
+            admin.PostAsJsonAsync("/api/agents", new { account.username, account.fullName, password = "short" }));
+        var created = await admin.PostAsJsonAsync("/api/agents", account);
+        await AssertStatusAsync(HttpStatusCode.Conflict, admin.PostAsJsonAsync("/api/agents", account));
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await ReadAsync(created)).GetProperty("id").GetString();
+        var agent = await factory.SignInAsync(account.username, account.password);
+        await AssertStatusAsync(HttpStatusCode.OK, agent.GetAsync("/api/tickets?unassigned=true"));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, agent.GetAsync("/api/agents"));
+        var audit = await admin.GetStringAsync($"/api/audit-logs?entityId={id}");
+        Assert.Contains("AgentCreated", audit);
+        Assert.DoesNotContain(account.password, audit);
+    }
+
+    [Fact]
+    public async Task Workload_CountsOnlyUnfinishedTickets()
+    {
+        var admin = await factory.SignInAsync("admin");
+        var customer = await factory.SignInAsync("customer1");
+        var (agentId, agent, _) = await AddAgentAsync(admin);
+        var late = await CreateTicketAsync(customer);
+        var onTime = await CreateTicketAsync(customer);
+        var finished = await CreateTicketAsync(customer);
+        foreach (var id in new[] { late, onTime, finished })
+        {
+            await AssertStatusAsync(HttpStatusCode.OK, agent.PostAsync($"/api/tickets/{id}/claim", null));
+        }
+
+        foreach (var status in new[] { "InProgress", "Resolved" })
+        {
+            await AssertStatusAsync(HttpStatusCode.OK, agent.PutAsJsonAsync($"/api/tickets/{finished}/status", new { status }));
+        }
+
+        await factory.WithDatabaseAsync(async db =>
+        {
+            (await db.Tickets.SingleAsync(ticket => ticket.Id == late)).SlaDueAtUtc = DateTime.UtcNow.AddMinutes(-1);
+            return await db.SaveChangesAsync();
+        });
+
+        var result = await GetAgentAsync(admin, agentId);
+
+        Assert.Equal(2, result.GetProperty("activeTickets").GetInt32());
+        Assert.Equal(1, result.GetProperty("overdue").GetInt32());
+        Assert.Equal(0, result.GetProperty("approaching").GetInt32());
+    }
+
+    [Fact]
+    public async Task DeactivatingAnAgent_EndsTheirSession_AndReturnsTheirTicketsToTheQueue()
+    {
+        var admin = await factory.SignInAsync("admin");
+        var (agentId, agent, userName) = await AddAgentAsync(admin);
+        var ticketId = await CreateTicketAsync(await factory.SignInAsync("customer1"));
+        await AssertStatusAsync(HttpStatusCode.OK, agent.PostAsync($"/api/tickets/{ticketId}/claim", null));
+        var login = new { username = userName, password = ApiFactory.Password };
+
+        await AssertStatusAsync(HttpStatusCode.Forbidden, agent.PostAsync($"/api/agents/{agentId}/deactivate", null));
+        await AssertStatusAsync(HttpStatusCode.OK, admin.PostAsync($"/api/agents/{agentId}/deactivate", null));
+
+        await AssertStatusAsync(HttpStatusCode.Unauthorized, agent.GetAsync("/api/tickets"));
+        await AssertStatusAsync(HttpStatusCode.Unauthorized, factory.CreateClient().PostAsJsonAsync("/api/auth/login", login));
+        await AssertStatusAsync(HttpStatusCode.Conflict, admin.PostAsync($"/api/agents/{agentId}/deactivate", null));
+        await AssertStatusAsync(HttpStatusCode.BadRequest,
+            admin.PutAsJsonAsync($"/api/tickets/{ticketId}/assignee", new { agentId }));
+        var ticket = await ReadAsync(await admin.GetAsync($"/api/tickets/{ticketId}"));
+        Assert.Equal(JsonValueKind.Null, ticket.GetProperty("assignedAgentId").ValueKind);
+        var audit = (await ReadAsync(await admin.GetAsync($"/api/audit-logs?entityId={ticketId}"))).GetProperty("items")[0];
+        Assert.Equal("Unassigned", audit.GetProperty("action").GetString());
+        Assert.Equal(userName, audit.GetProperty("oldValue").GetString());
+
+        await AssertStatusAsync(HttpStatusCode.OK, admin.PostAsync($"/api/agents/{agentId}/reactivate", null));
+        await AssertStatusAsync(HttpStatusCode.OK, factory.CreateClient().PostAsJsonAsync("/api/auth/login", login));
+        Assert.True((await GetAgentAsync(admin, agentId)).GetProperty("isActive").GetBoolean());
+    }
+
+    [Fact]
+    public async Task OnlyAgents_CanBeDeactivated()
+    {
+        var admin = await factory.SignInAsync("admin");
+        var adminId = await factory.WithDatabaseAsync(db => db.Users
+            .Where(user => user.UserName == "admin@callcenter.local").Select(user => user.Id).SingleAsync());
+
+        await AssertStatusAsync(HttpStatusCode.NotFound, admin.PostAsync($"/api/agents/{adminId}/deactivate", null));
+    }
+
+    [Fact]
     public async Task AuditLog_WithAHugePageNumber_ReturnsAnEmptyPage()
     {
         var admin = await factory.SignInAsync("admin");
@@ -254,6 +347,22 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var entry = await factory.WithDatabaseAsync(db => db.AuditLogs.SingleAsync(log => log.EntityId == entityId));
         Assert.Equal("Open", entry.NewValue);
     }
+
+    private static string NewUserName() => $"agent-{Guid.NewGuid():N}"[..20];
+
+    private async Task<(Guid Id, HttpClient Client, string UserName)> AddAgentAsync(HttpClient admin)
+    {
+        var username = NewUserName();
+        var response = await admin.PostAsJsonAsync(
+            "/api/agents", new { username, fullName = "Temporary Agent", password = ApiFactory.Password });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return ((await ReadAsync(response)).GetProperty("id").GetGuid(),
+            await factory.SignInAsync(username, ApiFactory.Password), username);
+    }
+
+    private static async Task<JsonElement> GetAgentAsync(HttpClient admin, Guid id) =>
+        (await ReadAsync(await admin.GetAsync("/api/agents"))).EnumerateArray()
+            .Single(agent => agent.GetProperty("id").GetGuid() == id);
 
     private static async Task<Guid> CreateTicketAsync(HttpClient customer)
     {

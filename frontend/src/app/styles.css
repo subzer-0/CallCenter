@@ -147,8 +147,14 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .button:hover { background: var(--accent-dark); }
 .button.secondary { color: var(--accent-dark); background: var(--surface); border-color: #a9bcbf; }
 .button.secondary:hover { background: var(--accent-soft); }
+.button.danger { background: var(--danger); border-color: var(--danger); }
+.button.danger:hover { background: #8d2018; }
+.button.secondary.danger { color: var(--danger); background: var(--surface); border-color: #dfb0aa; }
+.button.secondary.danger:hover { background: var(--danger-soft); }
 .button:disabled, fieldset:disabled .button { opacity: 0.5; cursor: not-allowed; }
 .notice { padding: 0.6rem 0.8rem; border-radius: var(--radius-small); }
+.notice.success { color: var(--good); background: var(--good-soft); }
+.page-notice { margin-bottom: 1rem; }
 .notice.error { color: var(--danger); background: var(--danger-soft); }
 .chips { display: flex; gap: 0.5rem; margin-bottom: 1rem; overflow-x: auto; scrollbar-width: none; padding: 4px; margin-inline: -4px; }
 .chip {
@@ -190,13 +196,32 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .avatar-none { background: none; border: 1.5px dashed #a9bcbf; }
 .sidebar .avatar { width: 2.25rem; height: 2.25rem; font-size: 0.8125rem; background: var(--mint); color: var(--deep); }
 
+/* Team */
+.agent-form { margin-bottom: 1.25rem; }
+.agent-form h2 { margin: 0; }
+.workload { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.workload-bar { width: 6rem; height: 0.5rem; border-radius: 99px; background: #e3eaea; overflow: hidden; }
+.workload-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+a.sla { text-decoration: none; }
+a.sla:hover { text-decoration: underline; }
+.row-actions { justify-content: flex-end; }
+.dialog {
+  width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; border-radius: var(--radius);
+  color: var(--ink); box-shadow: 0 24px 60px rgb(16 50 58 / 35%);
+}
+.dialog::backdrop { background: rgb(16 50 58 / 55%); }
+.dialog h2 { font-size: 1.2rem; }
+.dialog p + p { margin-top: 0.5rem; }
+.dialog .row { justify-content: flex-end; margin-top: 1.25rem; }
+
 /* Audit entries */
 .event { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 600; }
 .event::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #83959a; }
 .event-Created::before, .event-Reopened::before { background: #2f6fb5; }
 .event-StatusChanged::before, .event-Assigned::before, .event-Reassigned::before { background: var(--accent); }
 .event-PriorityEscalated::before, .event-SlaApproaching::before { background: #d08a1c; }
-.event-SlaBreached::before { background: var(--danger); }
+.event-AgentCreated::before, .event-AgentReactivated::before { background: #2f6fb5; }
+.event-SlaBreached::before, .event-AgentDeactivated::before { background: var(--danger); }
 .change { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; }
 .change .icon { width: 1em; height: 1em; color: var(--muted); }
 .old-value { color: var(--muted); }
@@ -296,6 +321,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .table td[data-label] { display: grid; grid-template-columns: 5rem minmax(0, 1fr); justify-items: start; }
   .table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 0.875rem; }
 
+  .row-actions { justify-content: flex-start; margin-top: 0.5rem; }
+
   /* Tickets: subject, then status, priority and SLA on one line, then the people. */
   .ticket-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; }
   .ticket-table td, .ticket-table td[data-label] { padding: 0; }
@@ -361,6 +388,9 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .sidebar .brand span { display: none; }
   .filters .field { flex: 1 1 120px; max-width: 240px; }
 }
+
+/* Four links fit beside the user's name here only without their icons. */
+@media (min-width: 641px) and (max-width: 780px) { .sidebar nav a .icon { display: none; } }
 
 @media (max-width: 640px) {
   .sidebar nav {

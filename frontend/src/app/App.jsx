@@ -4,6 +4,7 @@ import { useAuth } from '../features/auth/AuthContext';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { SlaPage } from '../features/sla/SlaPage';
+import { TeamPage } from '../features/team/TeamPage';
 import { NewTicketPage } from '../features/tickets/NewTicketPage';
 import { TicketDetailPage } from '../features/tickets/TicketDetailPage';
 import { TicketListPage } from '../features/tickets/TicketListPage';
@@ -50,6 +51,7 @@ export function App() {
           <>
             <Route path="/tickets" element={<TicketListPage key="all" title="All tickets" subtitle="Every ticket in the center, newest first." />} />
             <Route path="/sla" element={<SlaPage />} />
+            <Route path="/team" element={<TeamPage />} />
             <Route path="/audit" element={<AuditPage />} />
           </>
         )}

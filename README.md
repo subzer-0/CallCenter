@@ -109,7 +109,9 @@ Swagger has the full list. The main routes, all under `/api`:
 | `PUT /tickets/{id}/status`, `PUT /tickets/{id}/priority` | Assigned agent, Admin | Agents can raise priority but not lower it |
 | `GET` and `POST /tickets/{id}/interactions` | Agent, Admin | Call log |
 | `PUT /tickets/{id}/assignee`, `POST /tickets/{id}/reopen` | Admin | Assign, reassign, reopen |
-| `GET /agents`, `GET /sla/summary`, `GET /audit-logs` | Admin | Supervision |
+| `GET` and `POST /agents` | Admin | Agents with their workload, add an agent |
+| `POST /agents/{id}/deactivate`, `POST /agents/{id}/reactivate` | Admin | Stop or restore an agent's access |
+| `GET /sla/summary`, `GET /audit-logs` | Admin | Supervision |
 
 `GET /health` (outside `/api`) reports whether the API is running and can reach SQL Server.
 
@@ -119,6 +121,7 @@ Swagger has the full list. The main routes, all under `/api`:
 - **Access checks are on the server.** Every ticket query starts from what the caller may see, so another customer's ticket returns 404. The UI hides actions only for convenience.
 - **Audit entries are saved together with the change they describe,** so neither can exist without the other. The API has no route to change them, the DbContext refuses updates and deletes, and a SQL Server trigger rejects them even when someone runs SQL directly. A database administrator could still disable the trigger or truncate the table, so production also needs a restricted account. They hold statuses, priorities and staff usernames, never passwords, tokens, phone numbers or note text.
 - **Simultaneous edits** are caught with a SQL Server `rowversion`. When two agents claim one ticket, the second gets 409.
+- **Deactivating an agent takes effect at once.** Every request checks that the account is still active, at the cost of one small query, because a token alone would work until it expires. Their unfinished tickets return to the queue in the same save. Accounts are never deleted, so the audit log keeps its names.
 - **Workflow:** Open → In Progress → Escalated or Resolved → Closed. Escalated can return to In Progress. Only an admin can reopen a closed ticket.
 
 ## Assumptions
@@ -127,13 +130,14 @@ Swagger has the full list. The main routes, all under `/api`:
 - The SLA measures time to resolution. It starts when the ticket is created and restarts when it is reopened.
 - A resolved or closed ticket cannot be assigned or reprioritised. A closed one cannot get new notes.
 - Customers see status history but not the internal call log.
-- Anyone can register as a customer. Agents and admins are created only by the seed data, because the brief does not ask for user management.
+- Anyone can register as a customer. Admins add and deactivate agents on the Team page and choose their first password. Admin accounts come only from the seed data, so the app cannot lock out its last admin.
 
 ## Before a high-availability production rollout
 
 - Run migrations as a deployment step, with a database account that cannot update or delete `AuditLogs`.
 - Run the SLA check on one instance at a time (a distributed lock or a job queue). Today two instances could try the same update; `rowversion` rejects the second, which retries on its next scan.
 - Keep secrets in a vault, use managed identity for SQL Server, and rotate signing keys.
+- Let staff change and reset their own passwords.
 - Add login rate limiting, account lockout, and short-lived tokens with refresh and revocation.
 - Put several API instances behind a load balancer with TLS, use a replicated database, and test restoring backups.
 - Send logs, metrics and traces to central monitoring, with alerts on SLA breaches and failed health checks.

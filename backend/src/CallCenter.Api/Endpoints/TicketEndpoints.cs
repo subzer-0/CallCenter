@@ -52,8 +52,6 @@ public static class TicketEndpoints
             .WithTags("Supervision")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
-        admin.MapGet("/agents", (ITicketService service, ClaimsPrincipal user, CancellationToken token) =>
-            service.ListAgentsAsync(user.GetActor(), token)).WithName("ListAgents");
         admin.MapGet("/sla/summary", (ITicketService service, ClaimsPrincipal user, CancellationToken token) =>
             service.GetSlaSummaryAsync(user.GetActor(), token)).WithName("GetSlaSummary");
 

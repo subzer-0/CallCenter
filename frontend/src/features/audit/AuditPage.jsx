@@ -97,7 +97,7 @@ export function AuditPage() {
                     {entry.entityType === 'Ticket' ? (
                       <Link to={`/tickets/${entry.entityId}`}>Open ticket</Link>
                     ) : (
-                      entry.entityType
+                      <Link to="/team">Open team</Link>
                     )}
                   </td>
                 </tr>
