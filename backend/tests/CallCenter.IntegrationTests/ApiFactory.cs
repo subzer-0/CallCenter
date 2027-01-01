@@ -35,6 +35,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", connection);
         builder.UseSetting("Jwt:SigningKey", "integration-tests-only-signing-key-0123456789");
+        // The tests all sign in from one address. The test for the limit sets its own.
+        builder.UseSetting("LoginLimit:AttemptsPerAccount", "10000");
+        builder.UseSetting("LoginLimit:AttemptsPerAddress", "10000");
         foreach (var name in new[] { "Admin", "AgentOne", "AgentTwo", "CustomerOne", "CustomerTwo" })
         {
             builder.UseSetting($"Seed:{name}Password", Password);

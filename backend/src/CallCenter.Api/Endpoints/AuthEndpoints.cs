@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using CallCenter.Api.Security;
 using CallCenter.Application.Auth;
 
 namespace CallCenter.Api.Endpoints;
@@ -11,18 +12,44 @@ public static class AuthEndpoints
 
         group.MapPost("/register", RegisterAsync)
             .Validates<RegisterRequest>()
+            .LimitsAttempts<RegisterRequest>(request => request.Username)
             .WithName("RegisterCustomer")
             .Produces<AuthResult>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/login", LoginAsync)
             .Validates<LoginRequest>()
+            .LimitsAttempts<LoginRequest>(request => request.Username)
             .WithName("Login")
             .Produces<AuthResult>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         return endpoints;
     }
+
+    private static RouteHandlerBuilder LimitsAttempts<TRequest>(
+        this RouteHandlerBuilder builder,
+        Func<TRequest, string> getUserName) where TRequest : class =>
+        builder.AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            var address = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var wait = http.RequestServices.GetRequiredService<LoginRateLimiter>()
+                .Check(address, getUserName(context.Arguments.OfType<TRequest>().Single()));
+            if (wait is null)
+            {
+                return await next(context);
+            }
+
+            var seconds = Math.Max(1, (int)Math.Ceiling(wait.Value.TotalSeconds));
+            http.RequestServices.GetRequiredService<ILogger<LoginRateLimiter>>()
+                .LogWarning("Too many sign-in attempts from {ClientAddress}", address);
+            http.Response.Headers.RetryAfter = seconds.ToString();
+            return Results.Problem(
+                $"Too many attempts. Try again in {seconds} seconds.",
+                statusCode: StatusCodes.Status429TooManyRequests);
+        })
+        .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
     private static async Task<IResult> RegisterAsync(
         RegisterRequest request,

@@ -19,6 +19,7 @@ using CallCenter.Infrastructure.Sla;
 using CallCenter.Infrastructure.Staff;
 using CallCenter.Infrastructure.Tickets;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -26,7 +27,12 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 if (!builder.Environment.IsDevelopment())
 {
-    builder.Logging.ClearProviders().AddJsonConsole();
+    // Scopes carry the request ID, so every line written during a request can be found by it.
+    builder.Logging.ClearProviders().AddJsonConsole(options => options.IncludeScopes = true);
+}
+else
+{
+    builder.Logging.AddSimpleConsole(options => options.SingleLine = true);
 }
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -42,6 +48,17 @@ if (Encoding.UTF8.GetByteCount(jwtSettings.SigningKey) < 32)
 }
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
+builder.Services.Configure<LoginLimitOptions>(builder.Configuration.GetSection("LoginLimit"));
+builder.Services.AddSingleton<LoginRateLimiter>();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    // Believe X-Forwarded-For only from the listed proxies. Anyone else could invent an address to avoid the limit.
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+    foreach (var network in builder.Configuration.GetSection("Proxy:TrustedNetworks").Get<string[]>() ?? [])
+    {
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+    }
+});
 builder.Services.Configure<SlaOptions>(builder.Configuration.GetSection("Sla"));
 builder.Services.AddDbContext<CallCenterDbContext>(options => options.UseSqlServer(
     connectionString, sqlServer => sqlServer.EnableRetryOnFailure()));
@@ -126,6 +143,8 @@ if (app.Environment.IsDevelopment())
     await DataSeeder.SeedAsync(scope.ServiceProvider, app.Configuration);
 }
 
+app.UseForwardedHeaders();
+app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseStatusCodePages();
 if (!app.Environment.IsDevelopment())

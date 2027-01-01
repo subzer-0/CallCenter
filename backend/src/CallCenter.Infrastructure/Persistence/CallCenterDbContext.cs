@@ -2,7 +2,9 @@ using CallCenter.Domain.Audit;
 using CallCenter.Domain.Tickets;
 using CallCenter.Domain.Users;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Microsoft.Extensions.Logging;
 
 namespace CallCenter.Infrastructure.Persistence;
 
@@ -17,15 +19,21 @@ public sealed class CallCenterDbContext(DbContextOptions<CallCenterDbContext> op
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         EnsureAuditLogsAreAppendOnly();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+        var added = AddedAuditLogs();
+        var count = base.SaveChanges(acceptAllChangesOnSuccess);
+        WriteToApplicationLog(added);
+        return count;
     }
 
-    public override Task<int> SaveChangesAsync(
+    public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
         EnsureAuditLogsAreAppendOnly();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        var added = AddedAuditLogs();
+        var count = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        WriteToApplicationLog(added);
+        return count;
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
@@ -101,6 +109,35 @@ public sealed class CallCenterDbContext(DbContextOptions<CallCenterDbContext> op
             entity.Property(audit => audit.OldValue).HasMaxLength(500);
             entity.Property(audit => audit.NewValue).HasMaxLength(500);
         });
+    }
+
+    private AuditLog[] AddedAuditLogs() => ChangeTracker.Entries<AuditLog>()
+        .Where(entry => entry.State == EntityState.Added)
+        .Select(entry => entry.Entity)
+        .ToArray();
+
+    /// <summary>
+    /// Every business change is audited, so logging the saved entries here covers them all in one place.
+    /// The old and new values stay in the audit table, because they can contain usernames.
+    /// </summary>
+    private void WriteToApplicationLog(AuditLog[] entries)
+    {
+        if (entries.Length == 0)
+        {
+            return;
+        }
+
+        var logger = this.GetService<ILoggerFactory>().CreateLogger("CallCenter.Audit");
+        foreach (var entry in entries)
+        {
+            logger.LogInformation(
+                "{Action} on {EntityType} {EntityId} by {Role} {UserId}",
+                entry.Action,
+                entry.EntityType,
+                entry.EntityId,
+                entry.PerformedByRole,
+                entry.PerformedByUserId);
+        }
     }
 
     private void EnsureAuditLogsAreAppendOnly()

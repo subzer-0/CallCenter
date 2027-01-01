@@ -3,13 +3,15 @@ using CallCenter.Domain.Users;
 using CallCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace CallCenter.Infrastructure.Identity;
 
 public sealed class AuthService(
     CallCenterDbContext dbContext,
     IPasswordHasher<UserAccount> passwordHasher,
-    IUserTokenIssuer tokenIssuer) : IAuthService
+    IUserTokenIssuer tokenIssuer,
+    ILogger<AuthService> logger) : IAuthService
 {
     public async Task<AuthResult> RegisterCustomerAsync(
         string userName,
@@ -46,6 +48,7 @@ public sealed class AuthService(
             throw new DuplicateUserNameException();
         }
 
+        logger.LogInformation("User {UserId} registered as a customer", user.Id);
         return CreateResult(user);
     }
 
@@ -59,12 +62,27 @@ public sealed class AuthService(
             candidate => candidate.UserName == normalizedUserName,
             cancellationToken);
 
-        if (user is null || user.DeactivatedAtUtc is not null || passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password)
-            == PasswordVerificationResult.Failed)
+        // The caller gets the same answer for each of these. Only the log says which one it was.
+        // It never includes the name that was typed, because people sometimes type their password there.
+        if (user is null)
         {
+            logger.LogWarning("Sign-in failed: no such account");
             return null;
         }
 
+        if (passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password) == PasswordVerificationResult.Failed)
+        {
+            logger.LogWarning("Sign-in failed: wrong password for user {UserId}", user.Id);
+            return null;
+        }
+
+        if (user.DeactivatedAtUtc is not null)
+        {
+            logger.LogWarning("Sign-in failed: user {UserId} is deactivated", user.Id);
+            return null;
+        }
+
+        logger.LogInformation("User {UserId} signed in as {Role}", user.Id, user.Role);
         return CreateResult(user);
     }
 

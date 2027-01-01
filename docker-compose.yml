@@ -23,6 +23,9 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: Server=sql;Database=CallCenterDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
+      # The web container passes on the caller's address. These are the ranges Docker gives its networks.
+      Proxy__TrustedNetworks__0: 172.16.0.0/12
+      Proxy__TrustedNetworks__1: 192.168.0.0/16
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set it in .env}
       Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:?Set it in .env}
       Seed__AgentOnePassword: ${SEED_AGENT_ONE_PASSWORD:?Set it in .env}

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError, setAccessToken, setSessionExpiredHandler, toQueryString } from './client';
 
-function respondWith(status, body) {
-  const fetchMock = vi.fn(async (_url, _init) => new Response(JSON.stringify(body), { status }));
+function respondWith(status, body, headers) {
+  const fetchMock = vi.fn(async (_url, _init) => new Response(JSON.stringify(body), { status, headers }));
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
@@ -39,6 +39,14 @@ describe('api client', () => {
     setAccessToken('old');
     await api.get('/tickets').catch(() => {});
     expect(expired).toHaveBeenCalledOnce();
+  });
+
+  it('shows the request ID only for server errors', async () => {
+    respondWith(500, { detail: 'An unexpected error occurred.' }, { 'X-Request-Id': 'abc:1' });
+    expect((await api.get('/tickets').catch((e) => e)).message).toBe('An unexpected error occurred. (Reference: abc:1)');
+
+    respondWith(409, { detail: 'Already claimed.' }, { 'X-Request-Id': 'abc:2' });
+    expect((await api.get('/tickets').catch((e) => e)).message).toBe('Already claimed.');
   });
 
   it('skips empty query values', () => {

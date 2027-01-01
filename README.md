@@ -63,6 +63,8 @@ Set these as environment variables or User Secrets (use `:` in place of `__`). N
 | `Jwt__SigningKey` | Yes | Token signing key, at least 32 bytes |
 | `Jwt__ExpirationMinutes` | No | Session length, default 60 |
 | `Seed__AdminPassword`, `Seed__AgentOnePassword`, `Seed__AgentTwoPassword`, `Seed__CustomerOnePassword`, `Seed__CustomerTwoPassword` | Development only | Demo passwords, at least 12 characters |
+| `LoginLimit__AttemptsPerAccount`, `LoginLimit__AttemptsPerAddress`, `LoginLimit__WindowSeconds` | No | Sign-in and registration attempts allowed in each window, default 5 per account and address, 100 per address, 60 seconds |
+| `Proxy__TrustedNetworks__0`, `__1`, … | Behind a proxy | Networks whose `X-Forwarded-For` header is believed, such as `10.0.0.0/8`. Without it, everyone behind the proxy counts as one address |
 | `Sla__ScanIntervalSeconds` | No | Time between SLA checks, default 120, minimum 30 |
 | `Sla__WarningBeforeMinutes` | No | When a ticket counts as approaching its deadline, default 15 |
 | `Sla__CriticalHours`, `Sla__HighHours`, `Sla__MediumHours`, `Sla__LowHours` | No | Resolution targets, default 1, 4, 24 and 72 |
@@ -120,6 +122,8 @@ Swagger has the full list. The main routes, all under `/api`:
 - **Layers.** Domain, Application, Infrastructure and Api are separate projects in one deployable service. Endpoints only translate HTTP; the rules live in `TicketService` and `TicketWorkflow`.
 - **Access checks are on the server.** Every ticket query starts from what the caller may see, so another customer's ticket returns 404. The UI hides actions only for convenience.
 - **Audit entries are saved together with the change they describe,** so neither can exist without the other. The API has no route to change them, the DbContext refuses updates and deletes, and a SQL Server trigger rejects them even when someone runs SQL directly. A database administrator could still disable the trigger or truncate the table, so production also needs a restricted account. They hold statuses, priorities and staff usernames, never passwords, tokens, phone numbers or note text.
+- **Password guessing is slowed down.** After 5 sign-in attempts in a minute for one account from one address, the API answers 429 and says when to try again. The limit is not per address alone, because a whole call center can share one, and not per account alone, because then a stranger could lock someone out.
+- **Logs can be followed by request.** Every response has an `X-Request-Id`, and server errors show it to the user. The log has one line per request, sign-in results with the reason, and every audited change. In production it is JSON. It never holds passwords, tokens, typed usernames, phone numbers or note text.
 - **Simultaneous edits** are caught with a SQL Server `rowversion`. When two agents claim one ticket, the second gets 409.
 - **Deactivating an agent takes effect at once.** Every request checks that the account is still active, at the cost of one small query, because a token alone would work until it expires. Their unfinished tickets return to the queue in the same save. Accounts are never deleted, so the audit log keeps its names.
 - **Workflow:** Open → In Progress → Escalated or Resolved → Closed. Escalated can return to In Progress. Only an admin can reopen a closed ticket.
@@ -138,6 +142,6 @@ Swagger has the full list. The main routes, all under `/api`:
 - Run the SLA check on one instance at a time (a distributed lock or a job queue). Today two instances could try the same update; `rowversion` rejects the second, which retries on its next scan.
 - Keep secrets in a vault, use managed identity for SQL Server, and rotate signing keys.
 - Let staff change and reset their own passwords.
-- Add login rate limiting, account lockout, and short-lived tokens with refresh and revocation.
+- Share the sign-in limit between instances, for example in Redis, and alert on attacks that come from many addresses. Add multi-factor sign-in for staff, and short-lived tokens with refresh and revocation.
 - Put several API instances behind a load balancer with TLS, use a replicated database, and test restoring backups.
 - Send logs, metrics and traces to central monitoring, with alerts on SLA breaches and failed health checks.

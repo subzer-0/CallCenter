@@ -64,7 +64,10 @@ async function toApiError(response) {
     const first = Array.isArray(messages) ? messages[0] : messages;
     fieldErrors[name.charAt(0).toLowerCase() + name.slice(1)] = String(first);
   }
-  const message = problem?.detail ?? problem?.title ?? defaultMessage(response.status);
+  let message = problem?.detail ?? problem?.title ?? defaultMessage(response.status);
+  // Support staff can find the error in the server's log with this.
+  const requestId = response.headers.get('X-Request-Id');
+  if (response.status >= 500 && requestId) message += ` (Reference: ${requestId})`;
   return new ApiError(response.status, message, fieldErrors);
 }
 

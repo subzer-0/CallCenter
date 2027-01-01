@@ -22,6 +22,7 @@ public sealed class ApiExceptionMiddleware(
                 TicketErrorKind.Conflict => StatusCodes.Status409Conflict,
                 _ => StatusCodes.Status400BadRequest
             };
+            logger.LogInformation("Request refused with {StatusCode}: {Reason}", status, exception.Message);
             await WriteProblemAsync(context, status, exception.Message);
         }
         catch (UnauthorizedAccessException exception)
