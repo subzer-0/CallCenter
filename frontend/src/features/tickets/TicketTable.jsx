@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Person } from '../../shared/components/Avatar';
 import { humanize } from '../../shared/components/format';
 import { SlaBadge } from '../sla/SlaBadge';
 import { PriorityTag } from './PriorityTag';
@@ -33,7 +34,16 @@ export function TicketTable({ tickets }) {
               <PriorityTag priority={ticket.priority} />
             </td>
             <td data-label="Customer">{ticket.customerName}</td>
-            <td data-label="Agent">{ticket.assignedAgentName ?? <span className="muted">Unassigned</span>}</td>
+            <td data-label="Agent">
+              {ticket.assignedAgentName ? (
+                <Person name={ticket.assignedAgentName} />
+              ) : (
+                <span className="person muted">
+                  <span className="avatar avatar-none" aria-hidden="true" />
+                  Unassigned
+                </span>
+              )}
+            </td>
             <td data-label="SLA">
               <SlaBadge ticket={ticket} />
             </td>

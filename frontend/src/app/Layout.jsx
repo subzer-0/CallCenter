@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 
 import { useAuth, useUser } from '../features/auth/AuthContext';
+import { Avatar } from '../shared/components/Avatar';
 import { Icon } from '../shared/components/Icon';
 
 const links = {
@@ -41,6 +42,7 @@ export function Layout() {
           ))}
         </nav>
         <div className="account">
+          <Avatar name={user.fullName} />
           <span className="account-name" title={user.fullName}>
             {user.fullName}
             <small>{user.role}</small>

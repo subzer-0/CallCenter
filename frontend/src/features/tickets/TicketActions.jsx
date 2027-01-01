@@ -54,12 +54,13 @@ export function TicketActions({ ticket, onChanged, onConflict }) {
         )}
         {/* The server sends allowedStatuses, so the workflow rules live in one place. */}
         {ticket.allowedStatuses.length > 0 && (
-          <div className="row">
-            {ticket.allowedStatuses.map((status) => (
+          <div className="row actions">
+            {/* The last one is the step forward, so it gets the strong button. */}
+            {ticket.allowedStatuses.map((status, index) => (
               <button
                 key={status}
                 type="button"
-                className="button"
+                className={index === ticket.allowedStatuses.length - 1 ? 'button' : 'button secondary'}
                 onClick={() => run(() => changeStatus(ticket.id, status))}
               >
                 Move to {humanize(status).toLowerCase()}

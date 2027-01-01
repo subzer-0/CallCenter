@@ -1,12 +1,15 @@
 import { Link, useParams } from 'react-router';
 import { useQuery } from '../../shared/api/useQuery';
+import { Person } from '../../shared/components/Avatar';
 import { formatDateTime, humanize } from '../../shared/components/format';
+import { Icon } from '../../shared/components/Icon';
 import { Empty, ErrorState, Loading } from '../../shared/components/States';
 import { useUser } from '../auth/AuthContext';
 import { InteractionPanel } from '../interactions/InteractionPanel';
 import { SlaBadge } from '../sla/SlaBadge';
 import { getHistory, getTicket } from './api';
 import { PriorityTag } from './PriorityTag';
+import { StatusTracker } from './StatusTracker';
 import { TicketActions } from './TicketActions';
 
 export function TicketDetailPage() {
@@ -20,15 +23,24 @@ export function TicketDetailPage() {
   const data = ticket.data;
   const canAddNotes = (user.role === 'Admin' || data.assignedAgentId === user.id) && data.status !== 'Closed';
 
+  const backToQueue = user.role === 'Agent' && !data.assignedAgentId;
+
   return (
     <>
+      <Link className="back" to={backToQueue ? '/queue' : '/tickets'}>
+        <Icon name="back" />
+        {backToQueue ? 'Queue' : user.role === 'Admin' ? 'All tickets' : 'My tickets'}
+      </Link>
       <header className="page-header">
         <div>
-          <p className="muted">{data.reference}</p>
           <h1>{data.subject}</h1>
+          <p className="muted">
+            {data.reference} · Raised {formatDateTime(data.createdAtUtc)}
+          </p>
         </div>
         <span className={`badge status-${data.status}`}>{humanize(data.status)}</span>
       </header>
+      <StatusTracker status={data.status} />
 
       <div className="detail">
         <section className="card">
@@ -68,15 +80,15 @@ function Facts({ ticket }) {
         <dt>Category</dt>
         <dd>{humanize(ticket.category)}</dd>
         <dt>Agent</dt>
-        <dd>{ticket.assignedAgentName ?? 'Unassigned'}</dd>
+        <dd>{ticket.assignedAgentName ? <Person name={ticket.assignedAgentName} /> : 'Unassigned'}</dd>
         <dt>Customer</dt>
-        <dd>{ticket.customerName}</dd>
+        <dd>
+          <Person name={ticket.customerName} />
+        </dd>
         <dt>Phone</dt>
         <dd>{ticket.customerPhone}</dd>
         <dt>Reference</dt>
         <dd>{ticket.customerReference ?? 'None'}</dd>
-        <dt>Created</dt>
-        <dd>{formatDateTime(ticket.createdAtUtc)}</dd>
       </dl>
     </section>
   );

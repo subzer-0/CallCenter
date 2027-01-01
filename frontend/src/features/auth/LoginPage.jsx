@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
 import { Field } from '../../shared/components/Field';
-import { Icon } from '../../shared/components/Icon';
 import { useForm } from '../../shared/components/useForm';
 import { login } from './api';
 import { useAuth } from './AuthContext';
+import { AuthLayout } from './AuthLayout';
 import { validateLogin } from './validation';
 
 export function LoginPage() {
@@ -15,13 +15,12 @@ export function LoginPage() {
   });
 
   return (
-    <main className="auth-page">
-      <p className="brand">
-        <Icon name="headset" />
-        Call Center
-      </p>
-      <form className="card stack" onSubmit={form.handleSubmit} noValidate>
-        <h1>Sign in</h1>
+    <AuthLayout>
+      <form className="stack" onSubmit={form.handleSubmit} noValidate>
+        <div>
+          <h1>Sign in</h1>
+          <p className="muted">Use your customer or staff account.</p>
+        </div>
         {form.formError && (
           <p className="notice error" role="alert">
             {form.formError}
@@ -36,6 +35,6 @@ export function LoginPage() {
           New customer? <Link to="/register">Create an account</Link>
         </p>
       </form>
-    </main>
+    </AuthLayout>
   );
 }

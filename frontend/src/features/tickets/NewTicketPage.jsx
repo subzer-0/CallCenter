@@ -26,7 +26,10 @@ export function NewTicketPage() {
   return (
     <>
       <header className="page-header">
-        <h1>New ticket</h1>
+        <div>
+          <h1>New ticket</h1>
+          <p className="muted">Tell us what is wrong and how to reach you.</p>
+        </div>
       </header>
       <form className="card stack narrow" onSubmit={form.handleSubmit} noValidate>
         {form.formError && (

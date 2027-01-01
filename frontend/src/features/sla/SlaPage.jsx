@@ -1,5 +1,6 @@
 import { useQuery } from '../../shared/api/useQuery';
-import { Empty, ErrorState, Loading } from '../../shared/components/States';
+import { Icon } from '../../shared/components/Icon';
+import { Empty, ErrorState, ListLoading, Loading } from '../../shared/components/States';
 import { searchTickets } from '../tickets/api';
 import { TicketTable } from '../tickets/TicketTable';
 import { Link } from 'react-router';
@@ -10,16 +11,19 @@ export function SlaPage() {
   return (
     <>
       <header className="page-header">
-        <h1>SLA overview</h1>
+        <div>
+          <h1>SLA overview</h1>
+          <p className="muted">Which tickets are late, and which will be soon.</p>
+        </div>
       </header>
       {summary.isLoading && <Loading label="Loading summary" />}
       {summary.error && <ErrorState message={summary.error} onRetry={summary.reload} />}
       {summary.data && (
         <dl className="stats">
-          <Stat label="Overdue" value={summary.data.overdue} tone="Overdue" />
-          <Stat label="Approaching" value={summary.data.approaching} tone="Approaching" />
-          <Stat label="Active" value={summary.data.active} />
-          <Stat label="Unassigned" value={summary.data.unassigned} />
+          <Stat label="Overdue" value={summary.data.overdue} icon="alert" tone="Overdue" />
+          <Stat label="Approaching" value={summary.data.approaching} icon="clock" tone="Approaching" />
+          <Stat label="Active" value={summary.data.active} icon="activity" />
+          <Stat label="Unassigned" value={summary.data.unassigned} icon="inbox" />
         </dl>
       )}
       <SlaTickets title="Overdue" sla="Overdue" />
@@ -28,10 +32,13 @@ export function SlaPage() {
   );
 }
 
-function Stat({ label, value, tone }) {
+function Stat({ label, value, icon, tone }) {
   return (
     <div className={`stat ${tone && value > 0 ? `stat-${tone}` : ''}`}>
-      <dt>{label}</dt>
+      <dt>
+        <Icon name={icon} />
+        {label}
+      </dt>
       <dd>{value}</dd>
     </div>
   );
@@ -45,9 +52,9 @@ function SlaTickets({ title, sla }) {
         <h2>{title}</h2>
         <Link to={`/tickets?sla=${sla}`}>See all</Link>
       </div>
-      {tickets.isLoading && <Loading />}
+      {tickets.isLoading && <ListLoading rows={3} />}
       {tickets.error && <ErrorState message={tickets.error} onRetry={tickets.reload} />}
-      {tickets.data?.items.length === 0 && <Empty title="Nothing here right now" />}
+      {tickets.data?.items.length === 0 && <Empty title="Nothing here right now" icon="clock" />}
       {tickets.data && tickets.data.items.length > 0 && <TicketTable tickets={tickets.data.items} />}
     </section>
   );

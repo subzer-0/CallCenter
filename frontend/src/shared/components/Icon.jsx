@@ -6,6 +6,14 @@ const paths = {
   clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2',
   log: 'M6 4h12v16H6zM9 9h6M9 12.5h6M9 16h3',
   filter: 'M4 7h16M7 12h10M10 17h4',
+  alert: 'M12 4l9 16H3zM12 10v4M12 17v.01',
+  activity: 'M3 12h4l3-7 4 14 3-7h4',
+  back: 'M19 12H5M11 6l-6 6 6 6',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  InboundCall: 'M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v3a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2zM20 4l-5 5M15 5v4h4',
+  OutboundCallback: 'M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v3a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2zM15 9l5-5M16 4h4v4',
+  Email: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  InternalNote: 'M5 4h14v11l-5 5H5zM19 15h-5v5M9 9h6M9 12.5h3',
   signOut: 'M10 5H5v14h5M15 8l4 4-4 4M19 12H10',
 };
 

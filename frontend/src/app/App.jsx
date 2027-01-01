@@ -30,7 +30,7 @@ export function App() {
       <Route element={<Layout />}>
         {user.role === 'Customer' && (
           <>
-            <Route path="/tickets" element={<TicketListPage key="own" title="My tickets" />} />
+            <Route path="/tickets" element={<TicketListPage key="own" title="My tickets" subtitle="Everything you have raised, newest first." />} />
             <Route path="/tickets/new" element={<NewTicketPage />} />
           </>
         )}
@@ -38,17 +38,17 @@ export function App() {
           <>
             <Route
               path="/queue"
-              element={<TicketListPage key="queue" title="Unassigned queue" fixed={{ unassigned: true }} />}
+              element={<TicketListPage key="queue" title="Unassigned queue" subtitle="Waiting for an agent. Open one to claim it." fixed={{ unassigned: true }} />}
             />
             <Route
               path="/tickets"
-              element={<TicketListPage key="mine" title="My tickets" fixed={{ assignedAgentId: user.id }} />}
+              element={<TicketListPage key="mine" title="My tickets" subtitle="The tickets assigned to you." fixed={{ assignedAgentId: user.id }} />}
             />
           </>
         )}
         {user.role === 'Admin' && (
           <>
-            <Route path="/tickets" element={<TicketListPage key="all" title="All tickets" />} />
+            <Route path="/tickets" element={<TicketListPage key="all" title="All tickets" subtitle="Every ticket in the center, newest first." />} />
             <Route path="/sla" element={<SlaPage />} />
             <Route path="/audit" element={<AuditPage />} />
           </>

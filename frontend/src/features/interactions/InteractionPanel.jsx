@@ -1,6 +1,7 @@
 import { useQuery } from '../../shared/api/useQuery';
 import { Field } from '../../shared/components/Field';
 import { formatDateTime, humanize, toOptions } from '../../shared/components/format';
+import { Icon } from '../../shared/components/Icon';
 import { Empty, ErrorState, Loading } from '../../shared/components/States';
 import { useForm } from '../../shared/components/useForm';
 import { addInteraction, getInteractions, interactionTypes } from './api';
@@ -13,10 +14,13 @@ export function InteractionPanel({ ticketId, canAdd }) {
       {canAdd && <InteractionForm ticketId={ticketId} onAdded={interactions.reload} />}
       {interactions.isLoading && <Loading label="Loading call log" />}
       {interactions.error && <ErrorState message={interactions.error} onRetry={interactions.reload} />}
-      {interactions.data?.length === 0 && <Empty title="No calls or notes yet" />}
+      {interactions.data?.length === 0 && <Empty title="No calls or notes yet" icon="InboundCall" />}
       <ul className="notes">
         {interactions.data?.map((item) => (
           <li key={item.id}>
+            <span className={`note-icon note-${item.type}`}>
+              <Icon name={item.type} />
+            </span>
             <div className="note-meta">
               <strong>{humanize(item.type)}</strong>
               <span className="muted">
@@ -25,7 +29,11 @@ export function InteractionPanel({ ticketId, canAdd }) {
               </span>
             </div>
             <p className="prose">{item.notes}</p>
-            {item.outcome && <p className="muted">Outcome: {item.outcome}</p>}
+            {item.outcome && (
+              <p className="note-outcome">
+                <strong>Outcome:</strong> {item.outcome}
+              </p>
+            )}
           </li>
         ))}
       </ul>
@@ -66,7 +74,7 @@ function InteractionForm({ ticketId, onAdded }) {
         {/* Not type="number": browsers report a mistyped number as empty, so it would be lost without an error. */}
         <Field label="Minutes (optional)" inputMode="numeric" {...form.field('durationMinutes')} />
       </div>
-      <Field label="Notes" type="textarea" {...form.field('notes')} />
+      <Field label="Notes" type="textarea" rows={3} {...form.field('notes')} />
       <Field label="Outcome (optional)" {...form.field('outcome')} />
       <div>
         <button className="button" disabled={form.isSubmitting}>
